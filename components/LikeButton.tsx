@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
-import { Post, postsService } from "@/services/posts";
+
+import { Post } from "@/services/posts";
+import { useToggleLike } from "@/hooks/use-toggle-like";
 
 interface Props {
   post: Post;
@@ -8,32 +9,22 @@ interface Props {
 }
 
 export function LikeButton({ post, inline = false }: Props) {
-  const [liked, setLiked] = useState(post.liked);
-  const [likes, setLikes] = useState(post.likes);
-  const [isPending, setIsPending] = useState(false);
+  const { mutate, isPending } = useToggleLike(post.id);
 
-  async function toggle() {
+  function toggle() {
     if (isPending) return;
-    const newLiked = !liked;
-    setIsPending(true);
-    try {
-      await postsService.toggleLike(post.id, newLiked);
-      setLiked(newLiked);
-      setLikes((l) => (newLiked ? l + 1 : l - 1));
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
-    } finally {
-      setIsPending(false);
-    }
+
+    mutate(!post.liked);
   }
 
   if (inline) {
     return (
       <button
-        className={`like-btn ${liked ? "like-btn-active" : ""}`}
+        className={`like-btn ${post.liked ? "like-btn-active" : ""}`}
         onClick={toggle}
+        disabled={isPending}
       >
-        {liked ? "♥" : "♡"} {likes}
+        {post.liked ? "♥" : "♡"} {post.likes}
       </button>
     );
   }
@@ -41,11 +32,13 @@ export function LikeButton({ post, inline = false }: Props) {
   return (
     <div className="flex items-center gap-3">
       <span className="text-sm font-medium">{post.title?.slice(0, 50)}</span>
+
       <button
-        className={`like-btn ${liked ? "like-btn-active" : ""}`}
+        className={`like-btn ${post.liked ? "like-btn-active" : ""}`}
         onClick={toggle}
+        disabled={isPending}
       >
-        {liked ? "♥" : "♡"} {likes}
+        {post.liked ? "♥" : "♡"} {post.likes}
       </button>
     </div>
   );
